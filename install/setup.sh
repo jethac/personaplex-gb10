@@ -11,6 +11,8 @@ set -euo pipefail
 VENV="${1:-$HOME/venv-pp-gb10}"
 RELEASE_URL="${RELEASE_URL:-https://github.com/jethac/personaplex-gb10/releases/download/v0.1.0}"
 MOSHI_WHEEL="moshi_personaplex-0.1.0+gb10-py3-none-any.whl"
+# GitHub release asset URLs need the '+' percent-encoded
+MOSHI_WHEEL_URLNAME="moshi_personaplex-0.1.0%2Bgb10-py3-none-any.whl"
 SPHN_WHEEL="sphn-0.1.12-cp312-cp312-linux_aarch64.whl"
 
 say() { echo "[setup] $*"; }
@@ -37,7 +39,8 @@ fi
 # 3) wheels (sphn first so moshi's dependency resolves locally)
 install_wheel() {
   local name="$1"
-  local pkg="$2"
+  local urlname="$2"
+  local pkg="$3"
   if "$PY" -c "import $pkg" 2>/dev/null; then
     say "$pkg already installed"
     return
@@ -47,12 +50,12 @@ install_wheel() {
     "$PIP" install "$WHEEL_DIR/$name"
   else
     say "downloading $name from release"
-    curl -fL -o "/tmp/$name" "$RELEASE_URL/$name"
+    curl -fL -o "/tmp/$name" "$RELEASE_URL/$urlname"
     "$PIP" install "/tmp/$name"
   fi
 }
-install_wheel "$SPHN_WHEEL" sphn
-install_wheel "$MOSHI_WHEEL" moshi
+install_wheel "$SPHN_WHEEL" "$SPHN_WHEEL" sphn
+install_wheel "$MOSHI_WHEEL" "$MOSHI_WHEEL_URLNAME" moshi
 
 # 4) Triton ptxas symlink (sm_121 needs the system ptxas; docs-only
 #    workaround, guarded by existence checks; no-op if already applied)
